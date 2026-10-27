@@ -1,0 +1,15 @@
+name = "anraf-admin-api"
+main = "server/index.js"
+compatibility_date = "2026-10-09"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ADMIN_ORIGIN = "https://nexweb-dot.github.io"
+SANITY_PROJECT_ID = "m7hktaor"
+SANITY_DATASET = "production"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "anraf-admin"
+database_id = "af6d52ff-0b99-4034-8a4f-8486d3f90581"
+migrations_dir = "migrations"

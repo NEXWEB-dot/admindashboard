@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local API development only; never commit real values.
+ADMIN_ORIGIN=http://localhost:8080
+ADMIN_PASSWORD=
+ADMIN_SESSION_SECRET=
+RESEND_API_KEY=
+RESEND_WEBHOOK_SECRET=
+ADMIN_NOTIFY_EMAIL=
+# Optional, for Cloudflare zone traffic analytics:
+CLOUDFLARE_ANALYTICS_TOKEN=
+CLOUDFLARE_ZONE_ID=

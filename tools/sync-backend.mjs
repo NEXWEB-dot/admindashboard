@@ -1,0 +1,13 @@
+import {cp,mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const destination=process.argv[2];
+if(!destination)throw new Error('Pass the backend checkout path.');
+const root=resolve(destination);
+await mkdir(`${root}/admin`,{recursive:true});
+await cp('server',`${root}/admin`,{recursive:true});
+await cp('migrations',`${root}/admin-migrations`,{recursive:true});
+await mkdir(`${root}/functions/api/admin`,{recursive:true});
+await mkdir(`${root}/functions/api/webhooks`,{recursive:true});
+await writeFile(`${root}/functions/api/admin/[[path]].js`,"import admin from '../../../admin/index.js';\nexport const onRequest = ({request,env}) => admin.fetch(request,env);\n");
+await writeFile(`${root}/functions/api/webhooks/resend.js`,"import admin from '../../../admin/index.js';\nexport const onRequest = ({request,env}) => admin.fetch(request,env);\n");
+console.log('Synced admin API and migrations only. Backend middleware, dependencies and bindings must be configured separately.');

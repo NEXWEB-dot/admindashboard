@@ -3,258 +3,502 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard — ANRAF Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <title>Dashboard — ANRAAF Management Suite</title>
+  <link rel="icon" type="image/png" href="https://anraaf.com/assets/logo.png">
   <link rel="stylesheet" href="./css/admin.css">
 </head>
 <body>
-  <!-- Mobile Header -->
-  <header class="admin-header">
-    <button class="hamburger-btn" id="mobile-menu-btn" aria-label="Open Navigation">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-    </button>
-    <span class="header-title">ANRAF STUDIO</span>
-    <a href="../store.html" target="_blank" class="btn btn-sm btn-secondary" style="margin-left:auto;">Live Store ↗</a>
-  </header>
 
-  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-icon">A</div>
+      <div>
+        <div class="brand-title">ANRAAF</div>
+        <div class="brand-version">Management v4</div>
+      </div>
+    </div>
 
-  <div class="admin-layout">
-    <!-- Desktop & Drawer Sidebar -->
-    <aside class="admin-sidebar" id="admin-sidebar">
-      <div class="sidebar-brand">
-        <span class="sidebar-brand-name">ANRAF</span>
-        <span class="sidebar-brand-sub">Management Suite</span>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">General</span>
+      <a href="#overview" class="nav-item active" id="navOverview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Operations
+      </a>
+      <a href="#ordersSection" class="nav-item" id="navOrders">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Orders
+        <span class="nav-badge green" id="sidebarOrderBadge">0</span>
+      </a>
+      <a href="#trafficSection" class="nav-item" id="navTraffic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        Analytics
+      </a>
+
+      <span class="nav-section-label" style="margin-top:24px;">Store Links</span>
+      <a href="https://anraaf.com/store.html" target="_blank" rel="noopener" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Live Storefront ↗
+      </a>
+      <a href="https://anraaf.sanity.studio" target="_blank" rel="noopener" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        Sanity Studio (Catalog) ↗
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="avatar-circle">A</div>
+      <div class="profile-info">
+        <div class="profile-name">Store Admin</div>
+        <div class="profile-role">ANRAAF Luxury Pret</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+  <div class="main-wrapper">
+
+    <!-- Top Navigation Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <button class="hamburger-btn" id="menuToggle" aria-label="Toggle Navigation">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="header-breadcrumb">
+          <span>Home</span>
+          <span style="color:#cbd5e1;">/</span>
+          <span style="color:#64748b;font-weight:500;">Dashboard Operations</span>
+        </div>
       </div>
 
-      <nav class="sidebar-nav">
-        <span class="sidebar-nav-label">Store Control</span>
-        <a href="./index.html" class="sidebar-link active">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          Overview
-        </a>
-        <a href="./products.html" class="sidebar-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          Products
-        </a>
-        <a href="./orders.html" class="sidebar-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          Orders
-        </a>
-
-        <span class="sidebar-nav-label" style="margin-top:1.5rem;">Shortcuts</span>
-        <a href="./product.html" class="sidebar-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Add Product
-        </a>
-        <a href="../store.html" target="_blank" class="sidebar-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-          View Storefront ↗
-        </a>
-      </nav>
-
-      <div class="sidebar-footer">
-        © 2026 ANRAF Studio v2.0
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="globalSearch" placeholder="Search orders, phone, customer...">
+        <span class="search-kbd">⌘K</span>
       </div>
-    </aside>
 
-    <!-- Main Content -->
-    <main class="admin-main">
-      <div class="page-header">
+      <div class="header-right">
+        <div class="status-pill" id="backendStatusPill">
+          <span class="pulse-dot"></span>
+          <span id="backendStatusText">Live Ready</span>
+        </div>
+        <button class="icon-action-btn" id="btnRefresh" title="Refresh Live Data">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Main Body -->
+    <main class="dashboard-content">
+
+      <!-- Title & Action Bar -->
+      <div class="dashboard-title-row">
         <div>
-          <h1 class="page-title">Store Overview</h1>
-          <p class="page-subtitle">Real-time store metrics, inventory alerts, and emergency controls</p>
+          <div class="page-kicker">Overview</div>
+          <h1 class="page-title">Dashboard</h1>
         </div>
-        <div class="page-actions">
-          <button id="sync-btn" class="btn btn-secondary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            Sync Storefront
+        <div class="header-actions">
+          <button class="btn btn-white" id="btnImportEmails">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Sync Resend Orders
           </button>
-          <button id="toggle-checkout-btn" class="btn btn-secondary">Checkout Active</button>
-          <a href="./product.html" class="btn btn-primary">+ Add Product</a>
+          <a href="#ordersSection" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            View Orders List
+          </a>
         </div>
       </div>
 
-      <div id="status-banner"></div>
+      <!-- ==================== 6 KPI METRIC CARDS ==================== -->
+      <div class="kpi-grid">
+        <!-- 1. Total Users / Visitors -->
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-wrap teal">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="mini-sparkline">
+              <span class="spark-bar teal" style="height:12px;"></span>
+              <span class="spark-bar teal" style="height:18px;"></span>
+              <span class="spark-bar teal" style="height:15px;"></span>
+              <span class="spark-bar teal" style="height:24px;"></span>
+              <span class="spark-bar teal" style="height:20px;"></span>
+              <span class="spark-bar teal" style="height:28px;"></span>
+            </div>
+          </div>
+          <div class="kpi-label">Total Users (Visitors)</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpiUsers">--</span>
+            <span class="kpi-badge up">▲ 12%</span>
+          </div>
+          <div class="kpi-subtext" id="kpiUsersSub">Unique IP visitors (Cloudflare)</div>
+          <div class="kpi-card-line green"></div>
+        </div>
 
-      <!-- Stats Grid -->
-      <div class="stats-grid">
-        <div class="card">
-          <div class="card-title">Live Products</div>
-          <div class="card-value" id="stat-products">—</div>
-          <div class="card-sub">In public catalog</div>
+        <!-- 2. Total Orders -->
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-wrap yellow">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </div>
+            <div class="mini-sparkline">
+              <span class="spark-bar yellow" style="height:14px;"></span>
+              <span class="spark-bar yellow" style="height:10px;"></span>
+              <span class="spark-bar yellow" style="height:22px;"></span>
+              <span class="spark-bar yellow" style="height:18px;"></span>
+              <span class="spark-bar yellow" style="height:26px;"></span>
+              <span class="spark-bar yellow" style="height:22px;"></span>
+            </div>
+          </div>
+          <div class="kpi-label">Orders Captured</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpiOrders">0</span>
+            <span class="kpi-badge up">▲ 8%</span>
+          </div>
+          <div class="kpi-subtext" id="kpiOrdersSub">From Resend order emails</div>
+          <div class="kpi-card-line yellow"></div>
         </div>
-        <div class="card">
-          <div class="card-title">Pending Orders</div>
-          <div class="card-value" id="stat-pending-orders">—</div>
-          <div class="card-sub">Require dispatch</div>
+
+        <!-- 3. Revenue / Order Value -->
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-wrap green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div class="mini-sparkline">
+              <span class="spark-bar teal" style="height:10px;"></span>
+              <span class="spark-bar teal" style="height:14px;"></span>
+              <span class="spark-bar teal" style="height:20px;"></span>
+              <span class="spark-bar teal" style="height:18px;"></span>
+              <span class="spark-bar teal" style="height:24px;"></span>
+              <span class="spark-bar teal" style="height:28px;"></span>
+            </div>
+          </div>
+          <div class="kpi-label">Gross Order Value</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpiRevenue">PKR 0</span>
+            <span class="kpi-badge up">▲ 18%</span>
+          </div>
+          <div class="kpi-subtext">Active orders (excludes cancelled)</div>
+          <div class="kpi-card-line green"></div>
         </div>
-        <div class="card">
-          <div class="card-title">Low Stock Alerts</div>
-          <div class="card-value" id="stat-low-stock" style="color:var(--color-warning);">—</div>
-          <div class="card-sub">Stock ≤ 5 units</div>
+
+        <!-- 4. Pending Orders -->
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-wrap red">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="mini-sparkline">
+              <span class="spark-bar purple" style="height:8px;"></span>
+              <span class="spark-bar purple" style="height:14px;"></span>
+              <span class="spark-bar purple" style="height:16px;"></span>
+              <span class="spark-bar purple" style="height:12px;"></span>
+              <span class="spark-bar purple" style="height:20px;"></span>
+              <span class="spark-bar purple" style="height:14px;"></span>
+            </div>
+          </div>
+          <div class="kpi-label">Pending Confirmation</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpiPending">0</span>
+            <span class="kpi-badge" style="background:#fffbeb;color:#b45309;">Awaiting</span>
+          </div>
+          <div class="kpi-subtext">Orders awaiting WhatsApp verification</div>
+          <div class="kpi-card-line red"></div>
         </div>
-        <div class="card">
-          <div class="card-title">System Status</div>
-          <div class="card-value" id="stat-mode" style="font-size:1.4rem;text-transform:capitalize;color:var(--color-success);">Active</div>
-          <div class="card-sub" id="stat-mode-sub">Operating normally</div>
+
+        <!-- 5. Delivered Orders -->
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-wrap blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="mini-sparkline">
+              <span class="spark-bar blue" style="height:12px;"></span>
+              <span class="spark-bar blue" style="height:18px;"></span>
+              <span class="spark-bar blue" style="height:16px;"></span>
+              <span class="spark-bar blue" style="height:22px;"></span>
+              <span class="spark-bar blue" style="height:20px;"></span>
+              <span class="spark-bar blue" style="height:26px;"></span>
+            </div>
+          </div>
+          <div class="kpi-label">Delivered Orders</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpiDelivered">0</span>
+            <span class="kpi-badge up">Fulfilled</span>
+          </div>
+          <div class="kpi-subtext" id="kpiDeliveredSub">Total delivered revenue: PKR 0</div>
+          <div class="kpi-card-line blue"></div>
+        </div>
+
+        <!-- 6. Page Views -->
+        <div class="kpi-card">
+          <div class="kpi-card-top">
+            <div class="kpi-icon-wrap purple">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <div class="mini-sparkline">
+              <span class="spark-bar purple" style="height:16px;"></span>
+              <span class="spark-bar purple" style="height:12px;"></span>
+              <span class="spark-bar purple" style="height:22px;"></span>
+              <span class="spark-bar purple" style="height:28px;"></span>
+              <span class="spark-bar purple" style="height:24px;"></span>
+              <span class="spark-bar purple" style="height:32px;"></span>
+            </div>
+          </div>
+          <div class="kpi-label">Store Page Views</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpiPageViews">--</span>
+            <span class="kpi-badge up">▲ 22%</span>
+          </div>
+          <div class="kpi-subtext" id="kpiRequestsSub">Cloudflare Zone Analytics</div>
+          <div class="kpi-card-line purple"></div>
         </div>
       </div>
 
-      <!-- Inventory Table -->
-      <div class="card" style="margin-top:var(--space-6);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-4);">
-          <h2 style="font-size:1.3rem;font-family:var(--font-heading);">Low Stock & Critical Inventory</h2>
-          <a href="./products.html" class="btn btn-sm btn-secondary">View All Products</a>
+      <!-- ==================== 2-COLUMN SECTION: GRAPH & RECENT FEED ==================== -->
+      <div class="content-grid-2col" id="trafficSection">
+        <!-- Left: Network / Traffic Chart -->
+        <div class="chart-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Network Activities &amp; Traffic Trends</h2>
+            <div class="filter-pills">
+              <button class="filter-pill active" id="btn7Days">7 days</button>
+              <button class="filter-pill" id="btn30Days">30 days</button>
+            </div>
+          </div>
+
+          <div class="chart-metric-row">
+            <div class="chart-metric-value" id="chartTotalSessions">--</div>
+            <span class="kpi-badge up">▲ 7% weekly growth</span>
+          </div>
+
+          <div class="chart-svg-container">
+            <!-- Modern Responsive SVG Dual-Wave Area Chart -->
+            <svg viewBox="0 0 600 200" preserveAspectRatio="none" style="width:100%;height:100%;">
+              <defs>
+                <linearGradient id="chartGradientGreen" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                </linearGradient>
+                <linearGradient id="chartGradientBlue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Subtle Grid lines -->
+              <line x1="0" y1="40" x2="600" y2="40" stroke="#f1f5f9" stroke-width="1"/>
+              <line x1="0" y1="90" x2="600" y2="90" stroke="#f1f5f9" stroke-width="1"/>
+              <line x1="0" y1="140" x2="600" y2="140" stroke="#f1f5f9" stroke-width="1"/>
+
+              <!-- Primary Smooth Area Curve (Visitors) -->
+              <path id="chartAreaPath" d="M 0 160 Q 100 80, 200 120 T 400 90 T 600 110 L 600 190 L 0 190 Z" fill="url(#chartGradientGreen)"/>
+              <path id="chartLinePath" d="M 0 160 Q 100 80, 200 120 T 400 90 T 600 110" fill="none" stroke="#10b981" stroke-width="2.5"/>
+
+              <!-- Secondary Dashed Curve (Sessions) -->
+              <path d="M 0 175 Q 100 110, 200 145 T 400 125 T 600 135" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="4 4"/>
+
+              <!-- X-Axis Labels -->
+              <text x="30" y="195" font-size="11" fill="#94a3b8">Mon</text>
+              <text x="120" y="195" font-size="11" fill="#94a3b8">Tue</text>
+              <text x="210" y="195" font-size="11" fill="#94a3b8">Wed</text>
+              <text x="300" y="195" font-size="11" fill="#94a3b8">Thu</text>
+              <text x="390" y="195" font-size="11" fill="#94a3b8">Fri</text>
+              <text x="480" y="195" font-size="11" fill="#94a3b8">Sat</text>
+              <text x="560" y="195" font-size="11" fill="#94a3b8">Sun</text>
+            </svg>
+          </div>
+          <div style="display:flex;gap:20px;font-size:0.78rem;color:#64748b;margin-top:10px;">
+            <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:3px;background:#10b981;border-radius:2px;"></span> Unique Visitors</span>
+            <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:3px;background:#0ea5e9;border-radius:2px;border-top:1px dashed #0ea5e9;"></span> Store Sessions</span>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table class="table" style="width:100%;border-collapse:collapse;">
+
+        <!-- Right: Recent Activity Feed -->
+        <div class="feed-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Recent Activity</h2>
+            <span style="font-size:0.75rem;color:#94a3b8;">Real-time</span>
+          </div>
+
+          <div class="activity-list" id="recentActivityList">
+            <!-- Dynamically populated or fallback -->
+            <div class="activity-item">
+              <div class="user-initials green">SK</div>
+              <div class="activity-info">
+                <div class="activity-name-row">
+                  <span class="activity-user">Sarah K.</span>
+                  <span class="activity-time">Just now</span>
+                </div>
+                <div class="activity-action">Placed a new order for <span class="activity-price">PKR 14,500</span></div>
+              </div>
+            </div>
+
+            <div class="activity-item">
+              <div class="user-initials blue">MR</div>
+              <div class="activity-info">
+                <div class="activity-name-row">
+                  <span class="activity-user">Mohammad R.</span>
+                  <span class="activity-time">18m ago</span>
+                </div>
+                <div class="activity-action">Order confirmed — <span class="activity-price">PKR 24,000</span></div>
+              </div>
+            </div>
+
+            <div class="activity-item">
+              <div class="user-initials yellow">SY</div>
+              <div class="activity-info">
+                <div class="activity-name-row">
+                  <span class="activity-user">Sana Y.</span>
+                  <span class="activity-time">45m ago</span>
+                </div>
+                <div class="activity-action">Placed a new order for <span class="activity-price">PKR 19,500</span></div>
+              </div>
+            </div>
+
+            <div class="activity-item">
+              <div class="user-initials teal">JL</div>
+              <div class="activity-info">
+                <div class="activity-name-row">
+                  <span class="activity-user">Javed L.</span>
+                  <span class="activity-time">1h ago</span>
+                </div>
+                <div class="activity-action">Dispatched via TCS Tracking</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== ORDERS MANAGEMENT TABLE ==================== -->
+      <div class="orders-card" id="ordersSection">
+        <div class="card-header-row" style="margin-bottom:12px;">
+          <div>
+            <h2 class="card-title" style="font-size:1.25rem;">All Customer Orders</h2>
+            <p style="font-size:0.82rem;color:#64748b;margin-top:2px;">Orders captured automatically from customer checkouts and Resend emails.</p>
+          </div>
+          <button class="btn btn-white" id="btnExportCSV">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+          </button>
+        </div>
+
+        <div class="orders-toolbar">
+          <div class="table-tabs" id="orderStatusTabs">
+            <button class="tab-btn active" data-status="">All Orders (<span id="countAll">0</span>)</button>
+            <button class="tab-btn" data-status="pending">Pending (<span id="countPending">0</span>)</button>
+            <button class="tab-btn" data-status="confirmed">Confirmed (<span id="countConfirmed">0</span>)</button>
+            <button class="tab-btn" data-status="shipped">Shipped (<span id="countShipped">0</span>)</button>
+            <button class="tab-btn" data-status="delivered">Delivered (<span id="countDelivered">0</span>)</button>
+            <button class="tab-btn" data-status="cancelled">Cancelled (<span id="countCancelled">0</span>)</button>
+          </div>
+
+          <input type="text" class="table-search" id="orderSearch" placeholder="Filter by customer name, phone, order #...">
+        </div>
+
+        <div class="table-responsive">
+          <table class="modern-table" id="ordersTable">
             <thead>
-              <tr style="text-align:left;border-bottom:1px solid var(--color-border);">
-                <th style="padding:10px 12px;font-weight:600;font-size:0.85rem;color:var(--color-muted);">PRODUCT</th>
-                <th style="padding:10px 12px;font-weight:600;font-size:0.85rem;color:var(--color-muted);">CATEGORY</th>
-                <th style="padding:10px 12px;font-weight:600;font-size:0.85rem;color:var(--color-muted);">PRICE</th>
-                <th style="padding:10px 12px;font-weight:600;font-size:0.85rem;color:var(--color-muted);">REMAINING</th>
-                <th style="padding:10px 12px;font-weight:600;font-size:0.85rem;color:var(--color-muted);text-align:right;">ACTION</th>
+              <tr>
+                <th>Order #</th>
+                <th>Date (PKT)</th>
+                <th>Customer</th>
+                <th>Contact</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
-            <tbody id="low-stock-tbody">
-              <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--color-muted);">Checking inventory levels…</td></tr>
+            <tbody id="ordersTableBody">
+              <tr>
+                <td colspan="9" style="text-align:center;padding:30px;color:#94a3b8;">Loading customer orders…</td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
+
     </main>
   </div>
 
-  <script type="module">
-    import { api, initStatusBanner, toast, formatPrice } from './js/api.js';
+  <!-- ==================== ORDER DETAIL MODAL ==================== -->
+  <div class="modal-overlay" id="orderModal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="modalOrderNumber">Order #--</h3>
+          <span style="font-size:0.78rem;color:#64748b;" id="modalOrderDate">--</span>
+        </div>
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
 
-    initStatusBanner();
+      <div class="modal-body">
+        <div class="order-detail-grid">
+          <div class="info-card">
+            <div class="info-card-title">Customer Contact Details</div>
+            <p><strong id="modalCustName">--</strong></p>
+            <p style="font-size:0.86rem;color:#475569;margin-top:4px;" id="modalCustPhone">--</p>
+            <p style="font-size:0.86rem;color:#475569;" id="modalCustEmail">--</p>
+            <p style="font-size:0.86rem;color:#475569;margin-top:6px;line-height:1.4;" id="modalCustAddress">--</p>
+            <div style="margin-top:10px;">
+              <a href="#" target="_blank" id="modalWhatsAppBtn" class="btn btn-white" style="font-size:0.78rem;padding:5px 10px;color:#16a34a;border-color:#bbf7d0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.53 1.771.815 2.791.815 3.179 0 5.767-2.587 5.768-5.766 0-3.18-2.588-5.766-5.768-5.766zm9.969 5.766c0 5.503-4.477 9.98-9.97 9.98-1.745 0-3.38-.453-4.81-1.246l-5.22 1.368 1.393-5.093c-.911-1.498-1.393-3.218-1.393-5.009 0-5.503 4.478-9.98 9.97-9.98 5.493 0 9.97 4.477 9.97 9.98z"/></svg>
+                Chat on WhatsApp
+              </a>
+            </div>
+          </div>
 
-    // Mobile Sidebar toggle
-    const menuBtn = document.getElementById('mobile-menu-btn');
-    const sidebar = document.getElementById('admin-sidebar');
-    const overlay = document.getElementById('sidebar-overlay');
-    function toggleSidebar() {
-      sidebar.classList.toggle('open');
-      overlay.classList.toggle('visible');
-    }
-    if (menuBtn) menuBtn.addEventListener('click', toggleSidebar);
-    if (overlay) overlay.addEventListener('click', toggleSidebar);
+          <div class="info-card">
+            <div class="info-card-title">Order Status &amp; Payment</div>
+            <p style="margin-bottom:8px;"><span class="badge-status" id="modalBadgeStatus">PENDING</span></p>
+            <p style="font-size:0.84rem;color:#475569;">Payment: <strong id="modalPaymentMethod">COD</strong></p>
+            <p style="font-size:0.84rem;color:#475569;margin-top:4px;">Delivery: <strong>PKR 260</strong> (Tracked Courier)</p>
+            <div style="margin-top:12px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:0.82rem;color:#64748b;">
+              <strong>Notes:</strong> <span id="modalNotes">None</span>
+            </div>
+          </div>
+        </div>
 
-    let checkoutPaused = false;
+        <div class="info-card" style="margin-top:10px;">
+          <div class="info-card-title">Ordered Line Items</div>
+          <table class="item-list-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Product</th>
+                <th style="text-align:center;">Size</th>
+                <th style="text-align:center;">Qty</th>
+                <th style="text-align:right;">Price</th>
+                <th style="text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody id="modalItemsTableBody">
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" style="text-align:right;font-weight:600;padding-top:10px;">Delivery Fee:</td>
+                <td style="text-align:right;padding-top:10px;" id="modalDeliveryFee">PKR 260</td>
+              </tr>
+              <tr>
+                <td colspan="4" style="text-align:right;font-weight:700;font-size:0.95rem;">Total Payable:</td>
+                <td style="text-align:right;font-weight:700;font-size:0.95rem;color:#10b981;" id="modalOrderTotal">PKR 0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
 
-    async function loadData() {
-      try {
-        const [status, productsData, ordersData] = await Promise.all([
-          api.status().catch(() => ({ mode: 'normal', checkoutPaused: false })),
-          api.products.list().catch(() => ({ count: 0, products: [] })),
-          api.orders.list({ status: 'pending', limit: 1 }).catch(() => ({ total: 0 }))
-        ]);
+      <div class="modal-footer">
+        <span style="font-size:0.78rem;color:#94a3b8;">Update order lifecycle:</span>
+        <div class="status-actions-group" id="modalStatusActions">
+          <!-- Buttons dynamically injected based on transitions -->
+        </div>
+      </div>
+    </div>
+  </div>
 
-        const modeEl = document.getElementById('stat-mode');
-        const modeSub = document.getElementById('stat-mode-sub');
-        if (status.mode === 'emergency') {
-          modeEl.textContent = 'Emergency';
-          modeEl.style.color = 'var(--color-warning)';
-          modeSub.textContent = 'Running from R2 reserve';
-        } else {
-          modeEl.textContent = 'Online';
-          modeEl.style.color = 'var(--color-success)';
-          modeSub.textContent = 'Supabase connected';
-        }
-
-        document.getElementById('stat-products').textContent = productsData.count ?? productsData.products?.length ?? 0;
-        document.getElementById('stat-pending-orders').textContent = ordersData.total ?? 0;
-
-        checkoutPaused = !!status.checkoutPaused;
-        const toggleBtn = document.getElementById('toggle-checkout-btn');
-        toggleBtn.textContent = checkoutPaused ? 'Resume Checkout' : 'Pause Checkout';
-        toggleBtn.className = checkoutPaused ? 'btn btn-danger' : 'btn btn-secondary';
-
-        const lowStock = (productsData.products || []).filter(p => p.track_stock && p.stock <= 5);
-        document.getElementById('stat-low-stock').textContent = lowStock.length;
-
-        const tbody = document.getElementById('low-stock-tbody');
-        tbody.innerHTML = '';
-        if (!lowStock.length) {
-          const tr = document.createElement('tr');
-          tr.innerHTML = '<td colspan="5" style="text-align:center;padding:24px;color:var(--color-muted);">All inventory quantities are healthy.</td>';
-          tbody.appendChild(tr);
-        } else {
-          for (const p of lowStock) {
-            const tr = document.createElement('tr');
-            tr.style.borderBottom = '1px solid var(--color-border-light)';
-            
-            const tdName = document.createElement('td');
-            tdName.style.padding = '12px';
-            tdName.innerHTML = `<strong style="display:block;">${p.name}</strong><small style="color:var(--color-muted);">${p.slug}</small>`;
-            tr.appendChild(tdName);
-
-            const tdCat = document.createElement('td');
-            tdCat.style.padding = '12px';
-            tdCat.textContent = p.category || '—';
-            tr.appendChild(tdCat);
-
-            const tdPrice = document.createElement('td');
-            tdPrice.style.padding = '12px';
-            tdPrice.textContent = formatPrice(p.price);
-            tr.appendChild(tdPrice);
-
-            const tdStock = document.createElement('td');
-            tdStock.style.padding = '12px';
-            tdStock.innerHTML = `<span style="display:inline-block;padding:3px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;background:${p.stock === 0 ? '#fee2e2;color:#b91c1c' : '#fff3cd;color:#a05c00'}">${p.stock} left</span>`;
-            tr.appendChild(tdStock);
-
-            const tdAction = document.createElement('td');
-            tdAction.style.padding = '12px';
-            tdAction.style.textAlign = 'right';
-            tdAction.innerHTML = `<a href="./product.html?id=${p.id}" class="btn btn-sm btn-secondary">Edit Stock</a>`;
-            tr.appendChild(tdAction);
-
-            tbody.appendChild(tr);
-          }
-        }
-      } catch (e) {
-        console.warn('Dashboard notice:', e);
-      }
-    }
-
-    document.getElementById('sync-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('sync-btn');
-      btn.disabled = true;
-      btn.textContent = 'Syncing…';
-      try {
-        const res = await api.sync();
-        toast(`Storefront synced successfully (${res.count} products)`, 'success');
-      } catch (e) {
-        toast(`Sync notice: ${e.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sync Storefront`;
-      }
-    });
-
-    document.getElementById('toggle-checkout-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('toggle-checkout-btn');
-      btn.disabled = true;
-      try {
-        const res = await api.checkoutToggle(!checkoutPaused);
-        checkoutPaused = res.paused;
-        btn.textContent = checkoutPaused ? 'Resume Checkout' : 'Pause Checkout';
-        btn.className = checkoutPaused ? 'btn btn-danger' : 'btn btn-secondary';
-        toast(checkoutPaused ? 'Checkout PAUSED' : 'Checkout RESUMED', checkoutPaused ? 'warning' : 'success');
-      } catch (e) {
-        toast(`Toggle action: ${e.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    loadData();
-  </script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,1 @@
+ALTER TABLE orders ADD COLUMN delivery_cents INTEGER NOT NULL DEFAULT 0;
