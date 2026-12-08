@@ -1,5 +1,5 @@
 import {Webhook} from 'svix';
-import {authenticate, login} from './auth.js';
+import {authenticate, isLocalRequest} from './auth.js';
 import {analytics} from './analytics.js';
 import {webhookSecret, configureResend} from './integrations.js';
 import {UUID, transitions, isOrderEmail, parseOrderEmail, saveOrder, presentOrder, resendGet} from './orders.js';
@@ -49,7 +49,6 @@ export async function route(request, env) {
     const order = parseOrderEmail(email, env.ADMIN_NOTIFY_EMAIL);
     return order ? {ok:true, inserted:await saveOrder(env.DB, order)} : {ignored:true};
   }
-  if (path === '/api/admin/login' && request.method === 'POST') return login(request, env, await readJSON(request));
   await authenticate(request, env);
   if (request.method === 'POST' && path === '/api/admin/setup-resend') {
     requireResend(env);
@@ -71,13 +70,21 @@ export async function route(request, env) {
     if (q.length > 100) fail('Search is too long');
     const page = Number(url.searchParams.get('page') || 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000) fail('Invalid page');
-    const where = "WHERE (?='' OR status=?) AND (?='' OR instr(lower(customer_name),lower(?))>0 OR instr(customer_phone,?)>0 OR instr(lower(order_number),lower(?))>0)";
-    const args = [status,status,q,q,q,q];
+    const where = "WHERE (?='' OR status=?) AND (?='' OR instr(lower(customer_name),lower(?))>0 OR instr(customer_phone,?)>0 OR instr(lower(coalesce(customer_email,'')),lower(?))>0 OR instr(lower(order_number),lower(?))>0)";
+    const searchWhere = "WHERE (?='' OR instr(lower(customer_name),lower(?))>0 OR instr(customer_phone,?)>0 OR instr(lower(coalesce(customer_email,'')),lower(?))>0 OR instr(lower(order_number),lower(?))>0)";
+    const args = [status,status,q,q,q,q,q];
+    const searchArgs = [q,q,q,q,q];
     const results = await env.DB.batch([
       env.DB.prepare(`SELECT count(*) AS total FROM orders ${where}`).bind(...args),
       env.DB.prepare(`SELECT * FROM orders ${where} ORDER BY created_at DESC,id DESC LIMIT 25 OFFSET ?`).bind(...args,(page-1)*25),
+      env.DB.prepare(`SELECT status, count(*) AS count FROM orders ${searchWhere} GROUP BY status`).bind(...searchArgs),
     ]);
-    return {total:results[0].results[0].total, page, pageSize:25, orders:results[1].results.map(presentOrder)};
+    const counts = {all:0, pending:0, confirmed:0, shipped:0, delivered:0, cancelled:0};
+    for (const row of results[2].results) {
+      counts[row.status] = row.count;
+      counts.all += row.count;
+    }
+    return {total:results[0].results[0].total, page, pageSize:25, counts, orders:results[1].results.map(presentOrder)};
   }
   const detail = /^\/api\/admin\/orders\/([a-f0-9-]{36})$/.exec(path);
   if (detail && UUID.test(detail[1])) {
@@ -135,10 +142,13 @@ export async function route(request, env) {
 
 export default {
   async fetch(request,env) {
+    const requestUrl = new URL(request.url);
     const origin = request.headers.get('Origin');
-    const allowed = origin && origin === env.ADMIN_ORIGIN;
+    const isSameOrigin = !!origin && origin === requestUrl.origin;
+    const isLocalOrigin = isLocalRequest(request) && !!origin && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
+    const allowed = origin && (isSameOrigin || origin === env.ADMIN_ORIGIN || isLocalOrigin);
     const headers = {'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Vary':'Origin', 'Content-Type':'application/json'};
-    if (allowed) Object.assign(headers, {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, PATCH, OPTIONS'});
+    if (allowed) Object.assign(headers, {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type, Cf-Access-Jwt-Assertion','Access-Control-Allow-Methods':'GET, POST, PATCH, OPTIONS'});
     if (origin && !allowed) return new Response(JSON.stringify({error:'Origin not allowed'}),{status:403,headers});
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers});
     try {return new Response(JSON.stringify(await route(request,env)),{headers});}

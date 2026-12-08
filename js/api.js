@@ -1,19 +1,5 @@
 import { API_ORIGIN } from './config.js';
 
-const TOKEN_KEY = 'anraf-admin-session';
-
-export const session = {
-  get: () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY),
-  set: token => {
-    sessionStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(TOKEN_KEY, token);
-  },
-  clear: () => {
-    sessionStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(TOKEN_KEY);
-  },
-};
-
 export const formatPrice = n =>
   'PKR ' + Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 0 });
 
@@ -26,26 +12,29 @@ export const escapeHTML = value =>
     "'": '&#39;',
   }[c]));
 
+function resolveApiOrigin() {
+  if (API_ORIGIN) return API_ORIGIN;
+  if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+    return 'http://127.0.0.1:8787';
+  }
+  throw new Error('Orders API origin is not configured in js/config.js.');
+}
+
 /**
- * Fetch helper for private admin endpoints
+ * Fetch helper for orders endpoints (protected by Cloudflare Access or local-only).
  */
 export async function api(path, { method = 'GET', body } = {}) {
-  const origin = API_ORIGIN || 'https://anrafstudiobackend.pages.dev';
+  const origin = resolveApiOrigin();
   const url = new URL(`/api/admin${path}`, origin);
 
   const headers = {
     'Content-Type': 'application/json',
   };
 
-  const token = session.get();
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   try {
     const response = await fetch(url, {
       method,
-      credentials: 'omit',
+      credentials: 'include',
       cache: 'no-store',
       signal: AbortSignal.timeout(12000),
       headers,
@@ -58,7 +47,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     }
     return data;
   } catch (err) {
-    console.warn(`Admin API (${path}) notice:`, err.message);
+    console.warn(`Orders API (${path}) notice:`, err.message);
     throw err;
   }
 }

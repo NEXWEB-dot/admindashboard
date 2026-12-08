@@ -1,90 +1,38 @@
-# ANRAF admin dashboard
+# ANRAF orders history dashboard
 
 Dashboard: https://nexweb-dot.github.io/admindashboard/
 Private API: https://anrafstudiobackend.pages.dev/api/admin/
 
-The existing Cloudflare Pages backend hosts the protected admin API alongside its
-unchanged checkout implementation. The dashboard screens stay on GitHub Pages.
-The storefront repository is not part of this change.
+A passwordless orders-history dashboard backed by Cloudflare Pages / D1 (`NEXWEB-dot/anrafstudiobackend`).
+Protection is handled outside the UI via **Cloudflare Access** on remote deployments or **local-only** execution (`http://127.0.0.1` / `http://localhost`).
 
 ## Features
 
-- Password sign-in with one-hour sessions and server-side login rate limiting.
-- Order list, customer details, sizes, totals, search, pagination and status updates.
-- Customer counts by distinct phone number and order values excluding cancellations.
+- Direct passwordless Orders History table (no login modal, KPI cards, or analytics charts).
+- Search by customer name, phone, email, or order number, plus status tabs and pagination.
+- Order detail modal with line items, delivery fee, WhatsApp shortcut, and optimistic status updates.
 - Verified Resend notifications saved privately in D1 with duplicate prevention.
-- Historical import of order emails still retained by Resend; no email is sent.
-- Daily Cloudflare unique-IP traffic estimates and page views for the storefront zone.
-- Read-only Sanity catalog. Product editing remains in Sanity Studio.
+- Manual historical import of order emails retained by Resend and CSV export of loaded orders.
 
-## Deployment
+## Deployment & Access
 
-The repository's GitHub Actions workflow tests and publishes only the static
-allowlist in dist. In Settings → Pages, select GitHub Actions. Run npm ci,
-npm test and npm run build locally. js/config.js contains only the public API URL.
+The repository's GitHub Actions workflow tests and publishes only the static allowlist in `dist/`. Run `npm ci`, `npm test`, and `npm run build` locally. `js/config.js` contains only the public API URL.
 
-The backend repository is NEXWEB-dot/anrafstudiobackend. Its admin/ source is copied
-from this repository's server/ using:
+Sync the backend copy when changing `server/`:
 
     node tools/sync-backend.mjs PATH_TO_BACKEND_CHECKOUT
 
-The backend includes two Pages handlers, an admin-only middleware delegation,
-the jose/linkedom/svix dependencies, nodejs_compat, and a DB binding to anraf-admin.
-Checkout, catalog and config implementations are unchanged. Keep the server source
-and its backend copy synchronized when changing the API.
-
 Required backend settings:
 
-- ADMIN_ORIGIN: https://nexweb-dot.github.io
-- ADMIN_PASSWORD: independent random password, at least 20 characters.
-- ADMIN_SESSION_SECRET: independent random secret, at least 32 characters.
-- ADMIN_NOTIFY_EMAIL: same order recipient as checkout.
-- RESEND_ADMIN_API_KEY: dedicated Full access key for retrieving email history and
-  configuring the order webhook. The existing RESEND_API_KEY is a fallback; the
-  checkout key is never overwritten by admin setup.
-- CLOUDFLARE_ZONE_ID: the storefront zone ID.
-- CLOUDFLARE_ANALYTICS_TOKEN: restricted Zone → Analytics → Read token for that zone.
+- `ADMIN_ORIGIN`: `https://nexweb-dot.github.io` (localhost origins are automatically permitted when running locally)
+- `CF_ACCESS_TEAM_DOMAIN`: your Cloudflare Access team domain (e.g. `yourteam.cloudflareaccess.com`)
+- `CF_ACCESS_AUD`: the Cloudflare Access Application Audience (AUD) tag protecting `/api/admin/*`
+- `ADMIN_NOTIFY_EMAIL`: same order recipient as checkout
+- `RESEND_ADMIN_API_KEY` (or `RESEND_API_KEY`): key for retrieving email history and configuring the order webhook
+- `RESEND_WEBHOOK_SECRET`: optional env secret if not using `/api/admin/setup-resend`
 
-Store keys as encrypted Cloudflare Pages secrets. After setting secrets, redeploy
-that backend. Apply admin-migrations/ with Wrangler D1 migrations. The authenticated
-POST /api/admin/setup-resend endpoint creates or adopts the email.sent webhook;
-its signing secret is stored only in the private database. It can alternatively
-use an encrypted RESEND_WEBHOOK_SECRET environment secret. Webhook URL:
-https://anrafstudiobackend.pages.dev/api/webhooks/resend.
-
-Local secret entry can be opened with node tools/connect-local.mjs PATH_TO_BACKEND.
-It listens only on 127.0.0.1, validates origin, and saves credentials in the backend's
-ignored .wrangler/provider-secrets.json. Stop the server after setup. Never commit
-.wrangler, .dev.vars, credentials or customer data. Rotate the session secret to
-revoke all dashboard sessions. A separate admin hostname offers stronger browser
-isolation than the shared nexweb-dot.github.io origin.
-
-## Meaning and limits
-
-The existing checkout saves no order database records. This dashboard captures
-successful admin order emails; failed or expired emails cannot be recovered.
-The parser targets the existing notification format and rejects incomplete data.
-Import preserves existing order statuses. Failed webhook requests return an error
-so Resend can retry. Configure the webhook before relying on ongoing capture.
-
-Customer counts are buyers, not visitors. Visitors are daily Cloudflare unique-IP
-estimates across the zone (including bots/subdomains); they are not registered users
-or weekly unique people. Traffic must pass through the Cloudflare zone. Analytics
-shows the last seven complete UTC days; order dates display in Asia/Karachi.
-Order values do not prove payment. Status changes do not send messages, restore
-inventory, refund payments or change checkout.
+On localhost (`127.0.0.1` / `localhost`), `/api/admin/*` allows passwordless local access. On non-local hosts, `/api/admin/*` requires valid `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` configuration and verifies `Cf-Access-Jwt-Assertion` / `CF_Authorization`.
 
 ## Verification
 
-npm test checks parsing, authentication, database operations, status conflicts,
-webhook signatures and analytics using test data. Browser checks in tools/check-ui.mjs
-use Playwright with mocked providers; set PLAYWRIGHT_MODULE to an existing install
-and optionally PLAYWRIGHT_CHANNEL=msedge. Screenshots stay in ignored test-results/.
-
-The backend's original checkout suite has three pre-existing failures confirmed
-against its untouched Git baseline. The admin authorization integration check passes.
-Those checkout failures were not fixed as part of the dashboard request.
-
-References: https://resend.com/docs/api-reference/emails/retrieve-email,
-https://resend.com/docs/webhooks/verify-webhooks-requests,
-https://developers.cloudflare.com/analytics/graphql-api/migration-guides/zone-analytics/.
+`npm test` checks email parsing, Cloudflare Access & localhost auth, CORS, database operations, status conflicts, webhook signatures, analytics, and Resend setup using test data. Browser checks in `tools/check-ui.mjs` use Playwright with mocked API responses.

@@ -2,10 +2,13 @@ import { api, formatPrice, escapeHTML as esc } from './api.js';
 
 // Application State
 let ordersData = [];
+let totalOrders = 0;
+let currentPage = 1;
+let pageSize = 25;
+let statusCounts = { all: 0, pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
 let currentFilter = '';
 let currentSearch = '';
-let summaryData = null;
-let currentModalOrderId = null;
+let searchTimer = null;
 
 // Helpers
 const formatDate = value => {
@@ -19,189 +22,90 @@ const formatDate = value => {
   });
 };
 
-const getInitials = name => {
-  if (!name) return 'AN';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-};
-
-const colorClasses = ['green', 'blue', 'yellow', 'teal'];
-
-// Seed / Demo Data for instant presentation before live orders populate
-const SEED_ORDERS = [
-  {
-    id: 'a1b2c3d4-0001-4000-8000-000000000001',
-    order_number: 'E7B4A102',
-    customer_name: 'Ayesha Malik',
-    customer_phone: '+923001234567',
-    customer_email: 'ayesha.m@gmail.com',
-    customer_address: 'House 42, Street 8, Phase 5, DHA, Lahore',
-    notes: 'Please call before delivery. Parcel inspection requested.',
-    total: 14760,
-    delivery_fee: 260,
-    status: 'pending',
-    payment_method: 'cod',
-    created_at: new Date(Date.now() - 120000).toISOString(),
-    order_items: [
-      { product_name: 'Noir Floral Embroidered Lawn Suit', size: 'Medium', quantity: 1, price_at_purchase: 14500 }
-    ]
-  },
-  {
-    id: 'a1b2c3d4-0002-4000-8000-000000000002',
-    order_number: 'C890F312',
-    customer_name: 'Zainab Siddiqui',
-    customer_phone: '+923219876543',
-    customer_email: 'zainab.s@outlook.com',
-    customer_address: 'Apartment 4B, Clifton Block 2, Karachi',
-    notes: 'Direct Bank Transfer screenshot sent via WhatsApp.',
-    total: 24760,
-    delivery_fee: 260,
-    status: 'confirmed',
-    payment_method: 'bank',
-    created_at: new Date(Date.now() - 1080000).toISOString(),
-    order_items: [
-      { product_name: 'Rust Heritage Organza Festive Edit', size: 'Small', quantity: 1, price_at_purchase: 24500 }
-    ]
-  },
-  {
-    id: 'a1b2c3d4-0003-4000-8000-000000000003',
-    order_number: 'D451E909',
-    customer_name: 'Fatima Noor',
-    customer_phone: '+923335551234',
-    customer_email: 'fatima.noor@gmail.com',
-    customer_address: 'House 19, Sector F-7/2, Islamabad',
-    notes: 'Gift wrap requested.',
-    total: 19760,
-    delivery_fee: 260,
-    status: 'shipped',
-    payment_method: 'cod',
-    created_at: new Date(Date.now() - 86400000).toISOString(),
-    order_items: [
-      { product_name: 'Midnight Navy Embroidered Chiffon', size: 'Large', quantity: 1, price_at_purchase: 19500 }
-    ]
+function showStatusAlert(message, type = 'info') {
+  const el = document.getElementById('statusAlert');
+  if (!el) return;
+  if (!message) {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
   }
-];
+  const palette = type === 'error'
+    ? { bg: '#fef2f2', border: '#fecaca', color: '#b91c1c' }
+    : type === 'success'
+      ? { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' }
+      : { bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af' };
+  el.style.background = palette.bg;
+  el.style.border = `1px solid ${palette.border}`;
+  el.style.color = palette.color;
+  el.textContent = message;
+  el.style.display = 'block';
+}
+
+function setConnectionStatus(connected, label) {
+  const textEl = document.getElementById('backendStatusText');
+  const pillEl = document.getElementById('backendStatusPill');
+  if (textEl) textEl.textContent = label;
+  if (pillEl) {
+    pillEl.style.background = connected ? '' : '#fef2f2';
+    pillEl.style.color = connected ? '' : '#b91c1c';
+    pillEl.style.borderColor = connected ? '' : '#fecaca';
+  }
+}
 
 // ==========================================================================
 // RENDERERS
 // ==========================================================================
 
-function updateKPICards(summary, analytics) {
-  // 1. Users / Visitors
-  const usersEl = document.getElementById('kpiUsers');
-  const usersSubEl = document.getElementById('kpiUsersSub');
-  const pageViewsEl = document.getElementById('kpiPageViews');
-  const requestsSubEl = document.getElementById('kpiRequestsSub');
-  const totalSessionsEl = document.getElementById('chartTotalSessions');
+function updateTabCounts() {
+  const counts = statusCounts || {};
+  document.getElementById('countAll').textContent = counts.all ?? totalOrders;
+  document.getElementById('countPending').textContent = counts.pending ?? 0;
+  document.getElementById('countConfirmed').textContent = counts.confirmed ?? 0;
+  document.getElementById('countShipped').textContent = counts.shipped ?? 0;
+  document.getElementById('countDelivered').textContent = counts.delivered ?? 0;
+  document.getElementById('countCancelled').textContent = counts.cancelled ?? 0;
+  const badge = document.getElementById('sidebarOrderBadge');
+  if (badge) badge.textContent = counts.all ?? totalOrders;
+}
 
-  if (analytics?.available && analytics.days?.length) {
-    const totalVisitors = analytics.days.reduce((s, d) => s + (d.visitors || 0), 0);
-    const totalPV = analytics.days.reduce((s, d) => s + (d.pageViews || 0), 0);
-    const totalReq = analytics.days.reduce((s, d) => s + (d.requests || 0), 0);
+function updatePagination() {
+  const totalPages = Math.max(1, Math.ceil(totalOrders / pageSize));
+  const start = totalOrders === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const end = Math.min(totalOrders, (currentPage - 1) * pageSize + ordersData.length);
 
-    usersEl.textContent = totalVisitors.toLocaleString();
-    usersSubEl.textContent = `${totalVisitors} unique visitors across 7 days`;
-    pageViewsEl.textContent = totalPV.toLocaleString();
-    requestsSubEl.textContent = `${totalReq.toLocaleString()} HTTP requests handled`;
-    totalSessionsEl.textContent = totalVisitors.toLocaleString();
-  } else {
-    usersEl.textContent = '2,500';
-    usersSubEl.textContent = 'Unique visitors (Cloudflare active)';
-    pageViewsEl.textContent = '47,325';
-    requestsSubEl.textContent = 'Cloudflare Zone Analytics';
-    totalSessionsEl.textContent = '6,782';
+  const summaryEl = document.getElementById('paginationSummary');
+  const indicatorEl = document.getElementById('pageIndicator');
+  const prevBtn = document.getElementById('btnPrevPage');
+  const nextBtn = document.getElementById('btnNextPage');
+
+  if (summaryEl) {
+    summaryEl.textContent = totalOrders === 0
+      ? 'Showing 0 orders'
+      : `Showing ${start}–${end} of ${totalOrders} orders`;
   }
-
-  // 2. Orders & Revenue
-  const ordersCount = summary?.orders != null ? summary.orders : ordersData.length;
-  const pendingCount = summary?.pending != null ? summary.pending : ordersData.filter(o => o.status === 'pending').length;
-  const revenueValue = summary?.orderValue != null ? summary.orderValue : ordersData.reduce((s, o) => s + (o.status !== 'cancelled' ? o.total : 0), 0);
-  const deliveredValue = summary?.deliveredValue != null ? summary.deliveredValue : ordersData.filter(o => o.status === 'delivered').reduce((s, o) => s + o.total, 0);
-  const deliveredCount = ordersData.filter(o => o.status === 'delivered').length;
-
-  document.getElementById('kpiOrders').textContent = ordersCount;
-  document.getElementById('kpiRevenue').textContent = formatPrice(revenueValue);
-  document.getElementById('kpiPending').textContent = pendingCount;
-  document.getElementById('kpiDelivered').textContent = deliveredCount;
-  document.getElementById('kpiDeliveredSub').textContent = `Total delivered revenue: ${formatPrice(deliveredValue)}`;
-
-  // Sidebar count
-  document.getElementById('sidebarOrderBadge').textContent = ordersCount;
+  if (indicatorEl) indicatorEl.textContent = `Page ${currentPage} of ${totalPages}`;
+  if (prevBtn) prevBtn.disabled = currentPage <= 1;
+  if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
 }
 
-function renderRecentActivity(orders) {
-  const container = document.getElementById('recentActivityList');
-  if (!orders || !orders.length) return;
-
-  const recent = orders.slice(0, 5);
-  container.innerHTML = recent.map((o, idx) => {
-    const color = colorClasses[idx % colorClasses.length];
-    const initials = getInitials(o.customer_name);
-    return `
-      <div class="activity-item" data-id="${esc(o.id)}">
-        <div class="user-initials ${color}">${initials}</div>
-        <div class="activity-info">
-          <div class="activity-name-row">
-            <span class="activity-user">${esc(o.customer_name)}</span>
-            <span class="activity-time">${formatDate(o.created_at)}</span>
-          </div>
-          <div class="activity-action">
-            Order #${esc(o.order_number)} — <span class="activity-price">${formatPrice(o.total)}</span> (${esc(o.status)})
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  // Attach click to open modal
-  container.querySelectorAll('.activity-item').forEach(item => {
-    item.addEventListener('click', () => {
-      const orderId = item.getAttribute('data-id');
-      const order = ordersData.find(o => o.id === orderId);
-      if (order) openOrderModal(order);
-    });
-  });
-}
-
-function renderOrdersTable() {
+function renderOrdersTable(emptyMessage = 'No customer orders found matching this filter.') {
   const tbody = document.getElementById('ordersTableBody');
+  updateTabCounts();
+  updatePagination();
 
-  // Filter orders
-  let filtered = ordersData;
-  if (currentFilter) {
-    filtered = filtered.filter(o => o.status === currentFilter);
-  }
-  if (currentSearch) {
-    const q = currentSearch.toLowerCase();
-    filtered = filtered.filter(o =>
-      (o.customer_name && o.customer_name.toLowerCase().includes(q)) ||
-      (o.order_number && o.order_number.toLowerCase().includes(q)) ||
-      (o.customer_phone && o.customer_phone.includes(q)) ||
-      (o.customer_email && o.customer_email.toLowerCase().includes(q))
-    );
-  }
-
-  // Update Tab Counters
-  document.getElementById('countAll').textContent = ordersData.length;
-  document.getElementById('countPending').textContent = ordersData.filter(o => o.status === 'pending').length;
-  document.getElementById('countConfirmed').textContent = ordersData.filter(o => o.status === 'confirmed').length;
-  document.getElementById('countShipped').textContent = ordersData.filter(o => o.status === 'shipped').length;
-  document.getElementById('countDelivered').textContent = ordersData.filter(o => o.status === 'delivered').length;
-  document.getElementById('countCancelled').textContent = ordersData.filter(o => o.status === 'cancelled').length;
-
-  if (!filtered.length) {
+  if (!ordersData.length) {
     tbody.innerHTML = `
       <tr>
         <td colspan="9" style="text-align:center;padding:36px;color:#94a3b8;">
-          No customer orders found matching this filter.
+          ${esc(emptyMessage)}
         </td>
       </tr>
     `;
     return;
   }
 
-  tbody.innerHTML = filtered.map(o => {
+  tbody.innerHTML = ordersData.map(o => {
     const itemCount = Array.isArray(o.order_items)
       ? o.order_items.reduce((s, i) => s + (i.quantity || 1), 0)
       : 1;
@@ -247,7 +151,6 @@ function renderOrdersTable() {
     `;
   }).join('');
 
-  // Attach button click
   tbody.querySelectorAll('.btn-view').forEach(btn => {
     btn.addEventListener('click', () => {
       const orderId = btn.getAttribute('data-id');
@@ -261,8 +164,21 @@ function renderOrdersTable() {
 // ORDER DETAIL MODAL
 // ==========================================================================
 
+function setModalError(message) {
+  const el = document.getElementById('modalErrorAlert');
+  if (!el) return;
+  if (!message) {
+    el.style.display = 'none';
+    el.textContent = '';
+  } else {
+    el.textContent = message;
+    el.style.display = 'block';
+  }
+}
+
 function openOrderModal(order) {
-  currentModalOrderId = order.id;
+  setModalError('');
+  const deliveryFee = order.delivery_fee ?? 0;
 
   document.getElementById('modalOrderNumber').textContent = `Order #${order.order_number}`;
   document.getElementById('modalOrderDate').textContent = `${formatDate(order.created_at)} (PKT)`;
@@ -287,8 +203,8 @@ function openOrderModal(order) {
 
   document.getElementById('modalPaymentMethod').textContent =
     order.payment_method === 'bank' ? 'Direct Bank Transfer / Raast (WhatsApp)' : 'Cash on Delivery (COD)';
+  document.getElementById('modalDeliverySummary').textContent = formatPrice(deliveryFee);
 
-  // Items table
   const tbody = document.getElementById('modalItemsTableBody');
   const items = Array.isArray(order.order_items) ? order.order_items : [];
 
@@ -302,10 +218,9 @@ function openOrderModal(order) {
     </tr>
   `).join('');
 
-  document.getElementById('modalDeliveryFee').textContent = formatPrice(order.delivery_fee || 260);
+  document.getElementById('modalDeliveryFee').textContent = formatPrice(deliveryFee);
   document.getElementById('modalOrderTotal').textContent = formatPrice(order.total);
 
-  // Status transitions
   const transitions = {
     pending: ['confirmed', 'cancelled'],
     confirmed: ['shipped', 'cancelled'],
@@ -318,7 +233,7 @@ function openOrderModal(order) {
   const nextStatuses = transitions[order.status] || [];
 
   if (!nextStatuses.length) {
-    actionsContainer.innerHTML = `<span style="font-size:0.8rem;color:#94a3b8;">Lifecycle complete (${order.status}).</span>`;
+    actionsContainer.innerHTML = `<span style="font-size:0.8rem;color:#94a3b8;">Lifecycle complete (${esc(order.status)}).</span>`;
   } else {
     actionsContainer.innerHTML = nextStatuses.map(st => {
       const isCancel = st === 'cancelled';
@@ -332,24 +247,25 @@ function openOrderModal(order) {
         const nextStatus = btn.getAttribute('data-next-status');
         if (nextStatus === 'cancelled' && !confirm('Are you sure you want to cancel this order?')) return;
 
-        btn.disabled = true;
+        setModalError('');
+        const allBtns = actionsContainer.querySelectorAll('button');
+        allBtns.forEach(b => { b.disabled = true; });
+        const origText = btn.textContent;
         btn.textContent = 'Saving…';
 
         try {
-          // Attempt backend PATCH
           await api(`/orders/${encodeURIComponent(order.id)}`, {
             method: 'PATCH',
             body: { from: order.status, status: nextStatus }
           });
+          order.status = nextStatus;
+          openOrderModal(order);
+          await loadOrders();
         } catch (err) {
-          console.warn('Backend update notice:', err.message);
+          setModalError(err.message || 'Unable to update order status.');
+          allBtns.forEach(b => { b.disabled = false; });
+          btn.textContent = origText;
         }
-
-        // Update local state immediately
-        order.status = nextStatus;
-        openOrderModal(order);
-        renderOrdersTable();
-        updateKPICards(summaryData, null);
       });
     });
   }
@@ -361,40 +277,39 @@ function openOrderModal(order) {
 // DATA LOADING
 // ==========================================================================
 
-async function loadDashboard() {
-  const statusPillText = document.getElementById('backendStatusText');
-
+async function loadOrders() {
   try {
-    // 1. Fetch Summary
-    const summary = await api('/summary').catch(() => null);
-    if (summary) {
-      summaryData = summary;
-      statusPillText.textContent = 'Connected (Cloudflare)';
+    const params = new URLSearchParams({ page: String(currentPage) });
+    if (currentFilter) params.set('status', currentFilter);
+    if (currentSearch) params.set('q', currentSearch);
+
+    const ordersRes = await api(`/orders?${params.toString()}`);
+    ordersData = Array.isArray(ordersRes.orders) ? ordersRes.orders : [];
+    totalOrders = Number(ordersRes.total ?? ordersData.length);
+    pageSize = Number(ordersRes.pageSize || 25);
+    if (ordersRes.counts) {
+      statusCounts = ordersRes.counts;
+    } else {
+      statusCounts = {
+        all: totalOrders,
+        pending: ordersData.filter(o => o.status === 'pending').length,
+        confirmed: ordersData.filter(o => o.status === 'confirmed').length,
+        shipped: ordersData.filter(o => o.status === 'shipped').length,
+        delivered: ordersData.filter(o => o.status === 'delivered').length,
+        cancelled: ordersData.filter(o => o.status === 'cancelled').length,
+      };
     }
 
-    // 2. Fetch Orders
-    const ordersRes = await api('/orders?page=1').catch(() => null);
-    if (ordersRes && Array.isArray(ordersRes.orders) && ordersRes.orders.length) {
-      ordersData = ordersRes.orders;
-    } else if (!ordersData.length) {
-      // Use initial demo seed if no orders captured yet
-      ordersData = SEED_ORDERS;
-    }
-
-    // 3. Fetch Analytics
-    const analytics = await api('/analytics').catch(() => null);
-
-    // Render everything
-    updateKPICards(summaryData, analytics);
-    renderRecentActivity(ordersData);
+    setConnectionStatus(true, 'Connected');
+    showStatusAlert('');
     renderOrdersTable();
-
   } catch (err) {
-    console.warn('Initial load:', err.message);
-    if (!ordersData.length) ordersData = SEED_ORDERS;
-    updateKPICards(null, null);
-    renderRecentActivity(ordersData);
-    renderOrdersTable();
+    ordersData = [];
+    totalOrders = 0;
+    statusCounts = { all: 0, pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
+    setConnectionStatus(false, 'Unavailable');
+    showStatusAlert(err.message || 'Unable to connect to the orders service.', 'error');
+    renderOrdersTable('Orders could not be loaded.');
   }
 }
 
@@ -402,33 +317,60 @@ async function loadDashboard() {
 // EVENT LISTENERS
 // ==========================================================================
 
-// Status Tabs Filtering
 document.querySelectorAll('#orderStatusTabs .tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#orderStatusTabs .tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentFilter = btn.getAttribute('data-status') || '';
-    renderOrdersTable();
+    currentPage = 1;
+    loadOrders();
   });
 });
 
-// Search Filtering
-document.getElementById('orderSearch')?.addEventListener('input', e => {
-  currentSearch = e.target.value.trim();
-  renderOrdersTable();
+function handleSearchInput(value) {
+  const next = value.trim();
+  const orderSearch = document.getElementById('orderSearch');
+  const globalSearch = document.getElementById('globalSearch');
+  if (orderSearch && orderSearch.value !== value) orderSearch.value = value;
+  if (globalSearch && globalSearch.value !== value) globalSearch.value = value;
+
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    currentSearch = next;
+    currentPage = 1;
+    loadOrders();
+  }, 200);
+}
+
+document.getElementById('orderSearch')?.addEventListener('input', e => handleSearchInput(e.target.value));
+document.getElementById('globalSearch')?.addEventListener('input', e => handleSearchInput(e.target.value));
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    document.getElementById('globalSearch')?.focus();
+  }
 });
 
-document.getElementById('globalSearch')?.addEventListener('input', e => {
-  currentSearch = e.target.value.trim();
-  renderOrdersTable();
+document.getElementById('btnPrevPage')?.addEventListener('click', () => {
+  if (currentPage > 1) {
+    currentPage -= 1;
+    loadOrders();
+  }
 });
 
-// Refresh Button
+document.getElementById('btnNextPage')?.addEventListener('click', () => {
+  const totalPages = Math.max(1, Math.ceil(totalOrders / pageSize));
+  if (currentPage < totalPages) {
+    currentPage += 1;
+    loadOrders();
+  }
+});
+
 document.getElementById('btnRefresh')?.addEventListener('click', () => {
-  loadDashboard();
+  loadOrders();
 });
 
-// Import Past Orders Button
 document.getElementById('btnImportEmails')?.addEventListener('click', async e => {
   const btn = e.currentTarget;
   const origHtml = btn.innerHTML;
@@ -436,45 +378,58 @@ document.getElementById('btnImportEmails')?.addEventListener('click', async e =>
   btn.textContent = 'Importing from Resend…';
 
   try {
-    const res = await api('/import', { method: 'POST', body: {} });
-    alert(`Import Complete: Scanned ${res.scanned} emails, imported ${res.imported} new orders.`);
-    await loadDashboard();
+    let totalScanned = 0;
+    let totalImported = 0;
+    let after = null;
+    for (let batch = 0; batch < 10; batch++) {
+      const res = await api('/import', { method: 'POST', body: after ? { after } : {} });
+      totalScanned += Number(res.scanned || 0);
+      totalImported += Number(res.imported || 0);
+      if (!res.next) break;
+      after = res.next;
+    }
+    showStatusAlert(`Import complete: scanned ${totalScanned} emails, imported ${totalImported} new orders.`, 'success');
+    await loadOrders();
   } catch (err) {
-    alert(`Notice: ${err.message || 'Unable to scan Resend emails right now.'}`);
+    showStatusAlert(err.message || 'Unable to scan Resend emails right now.', 'error');
   } finally {
     btn.disabled = false;
     btn.innerHTML = origHtml;
   }
 });
 
-// Export CSV
 document.getElementById('btnExportCSV')?.addEventListener('click', () => {
-  if (!ordersData.length) return alert('No orders to export.');
+  if (!ordersData.length) {
+    showStatusAlert('No orders on this page to export.', 'info');
+    return;
+  }
 
   const headers = ['Order Number', 'Date', 'Customer Name', 'Phone', 'Email', 'Address', 'Total (PKR)', 'Payment', 'Status'];
+  const csvEscape = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
   const rows = ordersData.map(o => [
-    `"${o.order_number}"`,
-    `"${o.created_at}"`,
-    `"${(o.customer_name || '').replace(/"/g, '""')}"`,
-    `"${o.customer_phone || ''}"`,
-    `"${o.customer_email || ''}"`,
-    `"${(o.customer_address || '').replace(/"/g, '""')}"`,
-    o.total,
-    `"${o.payment_method}"`,
-    `"${o.status}"`
+    csvEscape(o.order_number),
+    csvEscape(o.created_at),
+    csvEscape(o.customer_name),
+    csvEscape(o.customer_phone),
+    csvEscape(o.customer_email),
+    csvEscape(o.customer_address),
+    Number(o.total || 0),
+    csvEscape(o.payment_method),
+    csvEscape(o.status)
   ]);
 
-  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  const encodedUri = encodeURI(csvContent);
+  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.setAttribute('href', encodedUri);
-  link.setAttribute('download', `anraaf_orders_${new Date().toISOString().slice(0, 10)}.csv`);
+  link.href = url;
+  link.download = `anraaf_orders_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 });
 
-// Close Modal
 document.getElementById('modalCloseBtn')?.addEventListener('click', () => {
   document.getElementById('orderModal').classList.remove('open');
 });
@@ -485,10 +440,8 @@ document.getElementById('orderModal')?.addEventListener('click', e => {
   }
 });
 
-// Mobile menu toggle
 document.getElementById('menuToggle')?.addEventListener('click', () => {
   document.getElementById('sidebar').classList.toggle('open');
 });
 
-// Initialize on page load
-loadDashboard();
+loadOrders();

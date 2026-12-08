@@ -50,7 +50,8 @@ export function parseOrderEmail(email, recipient) {
   // Resend timestamps can use a PostgreSQL-style space and +00 suffix.
   const timestamp = String(email.created_at || '').replace(' ', 'T').replace(/\+00$/, 'Z');
   const created = new Date(timestamp);
-  if (!customer_name || !/^\+923\d{9}$/.test(customer_phone) || !customer_address || Number.isNaN(created.getTime())) throw new Error('Order customer details are invalid');
+  const isValidPhone = /^\+[1-9]\d{7,14}$/.test(customer_phone) && (!customer_phone.startsWith('+92') || /^\+923\d{9}$/.test(customer_phone));
+  if (!customer_name || !isValidPhone || !customer_address || Number.isNaN(created.getTime())) throw new Error('Order customer details are invalid');
   return {id, email_id:email.id, order_number:id.slice(0,8).toUpperCase(), customer_name,
     customer_email:field('Email'), customer_phone, customer_address, notes:field('Notes'),
     payment_method:email.subject.startsWith('[BANK') ? 'bank' : 'cod', total_cents:totalCents, delivery_cents:deliveryCents,

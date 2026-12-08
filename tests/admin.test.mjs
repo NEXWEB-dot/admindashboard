@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {Webhook} from 'svix';
 import worker from '../server/index.js';
 import {parseOrderEmail,saveOrder} from '../server/orders.js';
@@ -33,11 +34,19 @@ function database() {
     async batch(statements){return Promise.all(statements.map(s=>s.all()));},
   };
 }
-function env() {return {DB:database(),ADMIN_ORIGIN:'https://nexweb-dot.github.io',ADMIN_PASSWORD:'test-password-long-enough',ADMIN_SESSION_SECRET:'a'.repeat(40),RESEND_API_KEY:'test-only',ADMIN_NOTIFY_EMAIL:'owner@example.com',RESEND_WEBHOOK_SECRET:'whsec_'+Buffer.from('test-webhook-secret-32-characters').toString('base64')};}
-async function request(e,path,{method='GET',body,token,headers={}}={}) {
-  return worker.fetch(new Request('https://api.example.com'+path,{method,headers:{Origin:e.ADMIN_ORIGIN,...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`} : {}),...headers},...(body ? {body:JSON.stringify(body)} : {})}),e);
+function env(extra = {}) {
+  return {
+    DB:database(),
+    ADMIN_ORIGIN:'https://nexweb-dot.github.io',
+    RESEND_API_KEY:'test-only',
+    ADMIN_NOTIFY_EMAIL:'owner@example.com',
+    RESEND_WEBHOOK_SECRET:'whsec_'+Buffer.from('test-webhook-secret-32-characters').toString('base64'),
+    ...extra,
+  };
 }
-async function signIn(e){const response=await request(e,'/api/admin/login',{method:'POST',body:{password:e.ADMIN_PASSWORD}});assert.equal(response.status,200);return (await response.json()).token;}
+async function request(e,path,{method='GET',body,headers={},base='http://127.0.0.1:8787'}={}) {
+  return worker.fetch(new Request(base+path,{method,headers:{Origin:e.ADMIN_ORIGIN,...(body?{'Content-Type':'application/json'}:{}),...headers},...(body ? {body:JSON.stringify(body)} : {})}),e);
+}
 
 test('parses current email template with sizes, entities, amount and full order reference',()=>{
   const order=parseOrderEmail(email,'owner@example.com');
@@ -60,41 +69,69 @@ test('imports the delivery-fee email format while retaining item prices',()=>{
   assert.equal(order.delivery_cents,26000);assert.equal(order.total_cents,276000);
   assert.equal(JSON.parse(order.items_json)[0].price_at_purchase,1250);
   assert.throws(()=>parseOrderEmail({...revised,html:revised.html.replace('PKR 260</td>','PKR 270</td>')},'owner@example.com'));
+  const intl=parseOrderEmail({...email,html:email.html.replace('+923001234567','+447911123456')},'owner@example.com');
+  assert.equal(intl.customer_phone,'+447911123456');
 });
-test('private routes reject missing auth and untrusted origins; secrets are never in responses',async()=>{
+test('remote routes require Cloudflare Access and untrusted origins are rejected',async()=>{
   const e=env();
-  assert.equal((await request(e,'/api/admin/orders')).status,401);
+  assert.equal((await request(e,'/api/admin/orders',{base:'https://api.example.com'})).status,503);
   assert.equal((await request(e,'/api/admin/orders',{headers:{Origin:'https://attacker.example'}})).status,403);
-  assert.equal((await request(e,'/api/admin/orders',{token:'fake'})).status,401);
-  const preflight=await request(e,'/api/admin/orders',{method:'OPTIONS'});
-  assert.equal(preflight.status,204);assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),e.ADMIN_ORIGIN);
-  const response=await request(e,'/api/admin/orders');assert.equal(response.headers.get('Cache-Control'),'no-store');
+  const preflight=await request(e,'/api/admin/orders',{method:'OPTIONS',headers:{Origin:'http://localhost:8080'}});
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),'http://localhost:8080');
+  assert.equal(preflight.headers.get('Access-Control-Allow-Credentials'),'true');
+  const local=await request(e,'/api/admin/orders');
+  assert.equal(local.status,200);
+  assert.equal(local.headers.get('Cache-Control'),'no-store');
   e.DB.raw.close();
 });
-test('login rate limiting is persisted and malformed JSON is rejected',async()=>{
-  const e=env();
-  for(let n=0;n<10;n++)assert.equal((await request(e,'/api/admin/login',{method:'POST',body:{password:'wrong'}})).status,401);
-  assert.equal((await request(e,'/api/admin/login',{method:'POST',body:{password:e.ADMIN_PASSWORD}})).status,429);
-  const response=await worker.fetch(new Request('https://api.example.com/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{' }),e);
-  assert.equal(response.status,400);e.DB.raw.close();
+test('Cloudflare Access JWT protects remote API without passwords',async()=>{
+  const teamDomain='anraaf-test.cloudflareaccess.com', audience='test-aud-tag';
+  const {publicKey, privateKey}=await generateKeyPair('RS256');
+  const jwk=await exportJWK(publicKey);
+  jwk.kid='test-key-1';jwk.alg='RS256';jwk.use='sig';
+  const e=env({CF_ACCESS_TEAM_DOMAIN:teamDomain, CF_ACCESS_AUD:audience});
+  const original=globalThis.fetch;
+  globalThis.fetch=async(url)=>{
+    if(String(url)===`https://${teamDomain}/cdn-cgi/access/certs`) return Response.json({keys:[jwk]});
+    throw new Error('Unexpected fetch: '+url);
+  };
+  try {
+    assert.equal((await request(e,'/api/admin/orders',{base:'https://api.example.com'})).status,401);
+    assert.equal((await request(e,'/api/admin/orders',{base:'https://api.example.com',headers:{'Cf-Access-Jwt-Assertion':'invalid'}})).status,401);
+    const jwt=await new SignJWT({email:'owner@example.com'})
+      .setProtectedHeader({alg:'RS256',kid:'test-key-1'})
+      .setIssuer(`https://${teamDomain}`)
+      .setAudience(audience)
+      .setIssuedAt()
+      .setExpirationTime('10m')
+      .sign(privateKey);
+    assert.equal((await request(e,'/api/admin/orders',{base:'https://api.example.com',headers:{'Cf-Access-Jwt-Assertion':jwt}})).status,200);
+    assert.equal((await request(e,'/api/admin/orders',{base:'https://api.example.com',headers:{Cookie:`CF_Authorization=${jwt}`}})).status,200);
+    const sameOrigin=await request(e,'/api/admin/orders',{base:'https://api.example.com',headers:{Origin:'https://api.example.com','Cf-Access-Jwt-Assertion':jwt}});
+    assert.equal(sameOrigin.status,200);
+    assert.equal(sameOrigin.headers.get('Access-Control-Allow-Origin'),'https://api.example.com');
+  } finally {
+    globalThis.fetch=original;e.DB.raw.close();
+  }
 });
-test('real database supports deduplication, search, details, totals and optimistic status updates',async()=>{
-  const e=env(),token=await signIn(e),parsed=parseOrderEmail(email,e.ADMIN_NOTIFY_EMAIL);
+test('real database supports deduplication, search, details, counts and optimistic status updates',async()=>{
+  const e=env(),parsed=parseOrderEmail(email,e.ADMIN_NOTIFY_EMAIL);
   assert.equal(await saveOrder(e.DB,parsed),true);assert.equal(await saveOrder(e.DB,parsed),false);
-  let r=await (await request(e,'/api/admin/orders?q=family',{token})).json();
-  assert.equal(r.total,1);assert.equal(r.orders[0].total,2500);
-  r=await (await request(e,`/api/admin/orders/${id}`,{token})).json();assert.equal(r.order.customer_phone,'+923001234567');
-  const update=body=>request(e,`/api/admin/orders/${id}`,{method:'PATCH',body,token});
+  let r=await (await request(e,'/api/admin/orders?q=family')).json();
+  assert.equal(r.total,1);assert.equal(r.orders[0].total,2500);assert.equal(r.counts.pending,1);assert.equal(r.counts.all,1);
+  r=await (await request(e,`/api/admin/orders/${id}`)).json();assert.equal(r.order.customer_phone,'+923001234567');
+  const update=body=>request(e,`/api/admin/orders/${id}`,{method:'PATCH',body});
   assert.equal((await update({from:'pending',status:'confirmed'})).status,200);
   assert.equal((await update({from:'pending',status:'cancelled'})).status,409);
   assert.equal((await update({from:'confirmed',status:'delivered'})).status,400);
   await saveOrder(e.DB,parsed);
-  r=await (await request(e,'/api/admin/orders?status=pending',{token})).json();assert.equal(r.total,0);
-  r=await (await request(e,'/api/admin/summary',{token})).json();assert.equal(r.customers,1);assert.equal(r.orderValue,2500);assert.equal(r.pending,0);
+  r=await (await request(e,'/api/admin/orders?status=pending')).json();assert.equal(r.total,0);assert.equal(r.counts.confirmed,1);assert.equal(r.counts.all,1);
+  r=await (await request(e,'/api/admin/summary')).json();assert.equal(r.customers,1);assert.equal(r.orderValue,2500);assert.equal(r.pending,0);
   assert.equal((await update({from:'confirmed',status:'cancelled'})).status,200);
-  r=await (await request(e,'/api/admin/summary',{token})).json();assert.equal(r.orderValue,0);
+  r=await (await request(e,'/api/admin/summary')).json();assert.equal(r.orderValue,0);
   assert.equal(e.DB.raw.prepare('SELECT count(*) AS n FROM order_history').get().n,2);
-  assert.equal((await request(e,'/api/admin/orders?page=bad',{token})).status,400);
+  assert.equal((await request(e,'/api/admin/orders?page=bad')).status,400);
   e.DB.raw.close();
 });
 test('signed webhook creates one order, retries preserve status, forged and stale events fail',async()=>{
@@ -128,7 +165,7 @@ test('analytics distinguishes unconfigured data and returns daily estimates with
 });
 
 test('admin-specific Resend key sets up webhook without exposing its secret or replacing checkout key',async()=>{
-  const e=env(),original=globalThis.fetch,token=await signIn(e);
+  const e=env(),original=globalThis.fetch;
   delete e.RESEND_WEBHOOK_SECRET;e.RESEND_ADMIN_API_KEY='admin-only-key';
   const requests=[];
   globalThis.fetch=async(url,options)=>{
@@ -137,10 +174,10 @@ test('admin-specific Resend key sets up webhook without exposing its secret or r
     return Response.json({data:[]});
   };
   try{
-    const r=await request(e,'/api/admin/setup-resend',{method:'POST',body:{},token});
+    const r=await request(e,'/api/admin/setup-resend',{method:'POST',body:{}});
     assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});
     assert.equal(e.DB.raw.prepare("SELECT value FROM integrations WHERE name='resend_webhook_secret'").get().value,'whsec_private');
-    const again=await request(e,'/api/admin/setup-resend',{method:'POST',body:{},token});
+    const again=await request(e,'/api/admin/setup-resend',{method:'POST',body:{}});
     assert.equal((await again.json()).alreadyConfigured,true);assert.equal(requests.length,2);
     assert.equal(e.RESEND_API_KEY,'test-only');
   }finally{globalThis.fetch=original;e.DB.raw.close();}
