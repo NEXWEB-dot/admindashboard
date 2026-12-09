@@ -277,7 +277,7 @@ function openOrderModal(order) {
 // DATA LOADING
 // ==========================================================================
 
-async function loadOrders() {
+async function loadOrders({ clearAlert = true } = {}) {
   try {
     const params = new URLSearchParams({ page: String(currentPage) });
     if (currentFilter) params.set('status', currentFilter);
@@ -301,8 +301,9 @@ async function loadOrders() {
     }
 
     setConnectionStatus(true, 'Connected');
-    showStatusAlert('');
+    if (clearAlert) showStatusAlert('');
     renderOrdersTable();
+    refreshCaptureStatus();
   } catch (err) {
     ordersData = [];
     totalOrders = 0;
@@ -310,6 +311,17 @@ async function loadOrders() {
     setConnectionStatus(false, 'Unavailable');
     showStatusAlert(err.message || 'Unable to connect to the orders service.', 'error');
     renderOrdersTable('Orders could not be loaded.');
+  }
+}
+
+async function refreshCaptureStatus() {
+  const setupBtn = document.getElementById('btnSetupWebhook');
+  if (!setupBtn) return;
+  try {
+    const status = await api('/status');
+    setupBtn.style.display = status.orderCaptureConfigured ? 'none' : 'inline-flex';
+  } catch {
+    setupBtn.style.display = 'none';
   }
 }
 
@@ -371,6 +383,29 @@ document.getElementById('btnRefresh')?.addEventListener('click', () => {
   loadOrders();
 });
 
+document.getElementById('btnSetupWebhook')?.addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = 'Configuring Webhook…';
+
+  try {
+    const res = await api('/setup-resend', { method: 'POST', body: {} });
+    btn.style.display = 'none';
+    showStatusAlert(
+      res.alreadyConfigured
+        ? 'Auto-capture webhook is already active. New orders from Resend will arrive automatically.'
+        : 'Auto-capture enabled! Resend webhook registered—new orders will now appear automatically.',
+      'success'
+    );
+  } catch (err) {
+    showStatusAlert(err.message || 'Unable to enable auto-capture webhook.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+});
+
 document.getElementById('btnImportEmails')?.addEventListener('click', async e => {
   const btn = e.currentTarget;
   const origHtml = btn.innerHTML;
@@ -389,7 +424,7 @@ document.getElementById('btnImportEmails')?.addEventListener('click', async e =>
       after = res.next;
     }
     showStatusAlert(`Import complete: scanned ${totalScanned} emails, imported ${totalImported} new orders.`, 'success');
-    await loadOrders();
+    await loadOrders({ clearAlert: false });
   } catch (err) {
     showStatusAlert(err.message || 'Unable to scan Resend emails right now.', 'error');
   } finally {

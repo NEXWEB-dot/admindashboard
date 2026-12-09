@@ -19,7 +19,8 @@ try{
   await page.route('**/api/admin/**',async route=>{
     const req=route.request(),path=new URL(req.url()).pathname;
     let body;
-    if(path.endsWith('/orders')){
+    if(path.endsWith('/status'))body={connected:true,orderCaptureConfigured:true,latestImport:fixture.created_at};
+    else if(path.endsWith('/orders')){
       const counts={all:1,pending:0,confirmed:0,shipped:0,delivered:0,cancelled:0};
       counts[fixture.status]=1;
       body={total:1,page:1,pageSize:25,counts,orders:[fixture]};
