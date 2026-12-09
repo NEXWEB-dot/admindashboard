@@ -5,6 +5,8 @@ import {readFileSync} from 'node:fs';
 import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {Webhook} from 'svix';
 import worker from '../server/index.js';
+import {onRequest as pagesAdminHandler} from '../functions/api/admin/[[path]].js';
+import {onRequest as pagesWebhookHandler} from '../functions/api/webhooks/resend.js';
 import {parseOrderEmail,saveOrder} from '../server/orders.js';
 import {analytics} from '../server/analytics.js';
 
@@ -181,4 +183,14 @@ test('admin-specific Resend key sets up webhook without exposing its secret or r
     assert.equal((await again.json()).alreadyConfigured,true);assert.equal(requests.length,2);
     assert.equal(e.RESEND_API_KEY,'test-only');
   }finally{globalThis.fetch=original;e.DB.raw.close();}
+});
+
+test('Pages Functions adapters delegate /api/admin/* and /api/webhooks/resend to server',async()=>{
+  const e=env();
+  try{
+    const adminRes=await pagesAdminHandler({request:new Request('http://127.0.0.1:8788/api/admin/orders'),env:e});
+    assert.equal(adminRes.status,200);
+    const webhookRes=await pagesWebhookHandler({request:new Request('https://orders.example.com/api/webhooks/resend',{method:'POST',body:'{}'}),env:e});
+    assert.equal(webhookRes.status,401);
+  }finally{e.DB.raw.close();}
 });

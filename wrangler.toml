@@ -1,10 +1,10 @@
-name = "anraf-admin-api"
-main = "server/index.js"
+name = "anraf-orders-dashboard"
+pages_build_output_dir = "dist"
 compatibility_date = "2026-10-09"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-ADMIN_ORIGIN = "https://nexweb-dot.github.io"
+ADMIN_NOTIFY_EMAIL = "Anrafstudio@gmail.com"
 SANITY_PROJECT_ID = "m7hktaor"
 SANITY_DATASET = "production"
 

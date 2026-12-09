@@ -14,8 +14,8 @@ export const escapeHTML = value =>
 
 function resolveApiOrigin() {
   if (API_ORIGIN) return API_ORIGIN;
-  if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
-    return 'http://127.0.0.1:8787';
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    return location.origin;
   }
   throw new Error('Orders API origin is not configured in js/config.js.');
 }

@@ -5,8 +5,9 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "build": "node tools/build.mjs",
-    "dev:api": "wrangler dev",
-    "deploy:api": "wrangler deploy",
+    "dev": "node tools/build.mjs && wrangler pages dev dist",
+    "dev:api": "node tools/build.mjs && wrangler pages dev dist",
+    "deploy": "node tools/build.mjs && wrangler pages deploy dist",
     "db:migrate": "wrangler d1 migrations apply anraf-admin --remote"
   },
   "dependencies": { "jose": "^6.1.0", "linkedom": "^0.18.12", "svix": "^1.76.1" },
